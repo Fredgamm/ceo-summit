@@ -171,6 +171,9 @@ export default async function PaymentPendingPage() {
             <strong>{cleanPlanName(intendedPlan.name)}</strong> (
             {formatEuro(planPriceEur(intendedPlan, eurToArRate))}
             {intendedPlan.pricingMode === "PER_PARTICIPANT" && " par participant"}
+            {intendedPlan.pricingMode === "PER_PARTICIPANT" &&
+              (intendedPlan.minParticipants ?? 1) > 1 &&
+              `, à partir de ${intendedPlan.minParticipants} participants`}
             <AriaryHint amountAr={unitPriceAr(intendedPlan, eurToArRate)} className="ml-1 inline" />
             ). Il reste à créer la fiche de votre entreprise.
           </>

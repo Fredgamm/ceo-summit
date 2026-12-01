@@ -10,7 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { CompanyPaymentActions } from "@/components/admin/entreprises/company-payment-actions";
 import { PaymentProofViewer } from "@/components/admin/entreprises/payment-proof-viewer";
 import { ReassignAdminForm } from "@/components/admin/entreprises/reassign-admin-form";
-import { formatAriary, formatDateFr } from "@/lib/utils";
+import { formatAriary, formatDateFr, pluralize } from "@/lib/utils";
+import { groupOrderSummary } from "@/lib/company-payment-amount";
+import { getEurToArRate } from "@/lib/currency-conversion";
 import { isPartnerOffer } from "@/lib/partner-offers";
 import { PartnerSettingsForm } from "@/components/admin/partners/partner-settings-form";
 import { EvoliaPushResendButton } from "@/components/admin/entreprises/evolia-push-resend-button";
@@ -115,6 +117,13 @@ export default async function AdminCompanyDetailPage(props: { params: Promise<{ 
     }),
   ]);
   const awaitingPayment = company.subscription?.status === "PENDING_PAYMENT";
+  const groupOrder = company.subscription
+    ? groupOrderSummary(
+        company.subscription.plan,
+        company.subscription.declaredParticipants,
+        await getEurToArRate()
+      )
+    : null;
   const socialLinks = Object.fromEntries(
     Object.entries((company.socialLinks as Record<string, unknown> | null) ?? {}).filter(
       (entry): entry is [string, string] => typeof entry[1] === "string" && entry[1] !== ""
@@ -248,9 +257,21 @@ export default async function AdminCompanyDetailPage(props: { params: Promise<{ 
         ) : (
           <>
             <p className="text-sm text-text-mid">
-              {company.subscription.plan.name} — {formatAriary(company.subscription.plan.priceAr)}
-              {company.subscription.plan.pricingMode === "PER_PARTICIPANT" && " par participant"}
+              {company.subscription.plan.name} —{" "}
+              {groupOrder
+                ? `${formatAriary(groupOrder.unitAr)} par participant`
+                : formatAriary(company.subscription.plan.priceAr)}
             </p>
+            {groupOrder && (
+              <p className="text-sm text-text-mid">
+                {groupOrder.isMinimum ? "Minimum de l'offre : " : "Effectif déclaré : "}
+                {pluralize(groupOrder.participants, "participant")}, soit{" "}
+                <strong className="font-semibold text-navy">
+                  {formatAriary(groupOrder.totalAr)}
+                </strong>
+                {company.subscription.plan.priceEur != null && " au cours du jour"}
+              </p>
+            )}
             <Badge variant={company.subscription.status === "ACTIVE" ? "active" : "pending"}>
               {company.subscription.status}
             </Badge>
