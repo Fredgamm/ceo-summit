@@ -6,6 +6,13 @@
 
 ---
 
+## 2026-12-01 — Admin : dupliquer une offre
+
+### Ajouté
+
+- **Bouton « Dupliquer »** dans Admin › Offres (liste et page d'édition). Il ouvre le formulaire de création prérempli avec toutes les valeurs de l'offre : mode de facturation, prix, seuil ou nombre de places, événement, date limite, description, conditions. Nom suivi de « (copie) », slug libre (`-copie`, `-copie-2`…), placée juste après l'offre d'origine.
+- La copie est **désactivée** par défaut : elle n'apparaît à l'inscription qu'une fois activée par l'admin.
+
 ## 2026-11-25 — Evolia : confirmation des virements et chèques
 
 Evolia ne considère comme réglés que les paiements qu'il encaisse lui-même. Un virement ou un chèque validé par notre admin restait « en attente » chez lui, et toutes les listes de participants qui suivaient étaient refusées (409). En production, IXEO était bloquée depuis le 11 novembre.
