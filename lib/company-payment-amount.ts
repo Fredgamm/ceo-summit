@@ -66,3 +66,32 @@ export function meetsMinParticipants(plan: PricingPlan, declaredParticipants: nu
   if (plan.pricingMode !== "PER_PARTICIPANT") return true;
   return declaredParticipants >= (plan.minParticipants ?? 1);
 }
+
+export interface GroupOrderSummary {
+  /** Effectif retenu : celui déclaré au paiement, sinon le minimum de l'offre. */
+  participants: number;
+  /** Vrai tant que l'effectif n'est pas déclaré : c'est le minimum imposé par l'offre. */
+  isMinimum: boolean;
+  unitAr: number;
+  totalAr: number;
+}
+
+/**
+ * 1er déc. 2026 — une offre par participant affichait seulement son prix
+ * unitaire (fiche admin, espace entreprise), comme si l'entreprise ne devait
+ * qu'une place. Le montant dû est au moins `minParticipants` × prix : c'est
+ * ce total qu'on affiche, avant même que le gérant déclare son effectif.
+ * `null` pour une offre forfaitaire.
+ */
+export function groupOrderSummary(
+  plan: PricingPlan,
+  declaredParticipants: number | null | undefined,
+  eurToArRate?: number | null
+): GroupOrderSummary | null {
+  if (plan.pricingMode !== "PER_PARTICIPANT") return null;
+  const min = plan.minParticipants ?? 1;
+  const isMinimum = declaredParticipants == null;
+  const participants = isMinimum ? min : Math.max(declaredParticipants, min);
+  const unitAr = unitPriceAr(plan, eurToArRate);
+  return { participants, isMinimum, unitAr, totalAr: unitAr * participants };
+}

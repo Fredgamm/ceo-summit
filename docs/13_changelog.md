@@ -6,6 +6,16 @@
 
 ---
 
+## 2026-12-01 — Offres de groupe : total affiché dès le minimum de l'offre
+
+La fiche admin d'une entreprise sur « Accès + 30 participants » n'affichait que le prix unitaire (« 2 719 321 Ar par participant »), comme si l'entreprise ne devait qu'une place. Le calcul du paiement, lui, était déjà juste : la page Paiement préremplit le minimum de l'offre et refuse moins.
+
+### Modifié
+
+- **Fiche admin d'une entreprise** et **espace entreprise** : sous le prix unitaire, « Minimum de l'offre : 30 participants, soit … » tant que l'effectif n'est pas déclaré, puis « Effectif déclaré : N participants, soit … ». Le gérant peut déclarer plus que le minimum, jamais moins.
+- Page Paiement et page « Créez la fiche de votre entreprise » : « à partir de 10 (ou 30) participants » à côté du tarif par participant.
+- La fiche admin calcule le prix au cours du jour, comme le paiement (elle affichait le prix en ariary enregistré avec l'offre).
+
 ## 2026-11-25 — Evolia : confirmation des virements et chèques
 
 Evolia ne considère comme réglés que les paiements qu'il encaisse lui-même. Un virement ou un chèque validé par notre admin restait « en attente » chez lui, et toutes les listes de participants qui suivaient étaient refusées (409). En production, IXEO était bloquée depuis le 11 novembre.

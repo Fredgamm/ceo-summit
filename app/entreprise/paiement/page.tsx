@@ -126,7 +126,9 @@ export default async function CompanyPaymentPage(props: {
       detail={
         plan
           ? plan.pricingMode === "PER_PARTICIPANT"
-            ? "Tarif par participant"
+            ? (plan.minParticipants ?? 1) > 1
+              ? `Tarif par participant, à partir de ${plan.minParticipants} participants`
+              : "Tarif par participant"
             : plan.maxTeamMembers != null
               ? `${pluralize(plan.maxTeamMembers, "participant")} inclus`
               : null
