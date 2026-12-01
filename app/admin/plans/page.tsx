@@ -139,6 +139,9 @@ export default async function AdminPlansPage(props: {
                       <Button asChild variant="ghost" size="sm">
                         <Link href={`/admin/plans/${plan.id}/editer`}>Éditer</Link>
                       </Button>
+                      <Button asChild variant="ghost" size="sm">
+                        <Link href={`/admin/plans/nouveau?depuis=${plan.id}`}>Dupliquer</Link>
+                      </Button>
                       {qrCodes[plan.id] && (
                         <PlanShareButton
                           url={getPlanShareUrl(plan.slug)}

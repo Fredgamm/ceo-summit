@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { computeDueAmount, meetsMinParticipants, unitPriceAr } from "./company-payment-amount";
+import {
+  computeDueAmount,
+  groupOrderSummary,
+  meetsMinParticipants,
+  unitPriceAr,
+} from "./company-payment-amount";
 
 describe("computeDueAmount", () => {
   it("multiplies the per-participant price by the declared count for a group plan", () => {
@@ -94,5 +99,38 @@ describe("cours du jour (12 oct. 2026)", () => {
 
   it("falls back to the stored Ariary price without a rate", () => {
     expect(computeDueAmount(eurPlan, 1)).toBe(4_600_000);
+  });
+});
+
+describe("groupOrderSummary (1er déc. 2026)", () => {
+  const acces30 = {
+    priceAr: 2_719_321,
+    priceEur: 550,
+    minParticipants: 30,
+    pricingMode: "PER_PARTICIPANT" as const,
+  };
+
+  it("counts the offer's minimum until the head count is declared", () => {
+    expect(groupOrderSummary(acces30, null, 5000)).toEqual({
+      participants: 30,
+      isMinimum: true,
+      unitAr: 550 * 5000,
+      totalAr: 550 * 5000 * 30,
+    });
+  });
+
+  it("uses the declared head count once the manager has entered it", () => {
+    const s = groupOrderSummary(acces30, 32, 5000);
+    expect(s?.participants).toBe(32);
+    expect(s?.isMinimum).toBe(false);
+    expect(s?.totalAr).toBe(550 * 5000 * 32);
+  });
+
+  it("never goes below the offer's minimum", () => {
+    expect(groupOrderSummary(acces30, 1, 5000)?.participants).toBe(30);
+  });
+
+  it("returns null for a fixed bundle", () => {
+    expect(groupOrderSummary({ ...acces30, pricingMode: "FIXED_BUNDLE" }, null, 5000)).toBeNull();
   });
 });

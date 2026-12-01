@@ -36,13 +36,13 @@ import { StaffOfferPicker } from "@/components/entreprise/staff-offer-picker";
 import { CompanyForm } from "@/components/entreprise/company-form";
 import { CompanyServicesManager } from "@/components/entreprise/company-services-manager";
 import { OnboardingStatusList } from "@/components/entreprise/onboarding-status-list";
-import { cn, initials, formatDateFr, formatEuro, planPriceEur } from "@/lib/utils";
+import { cn, initials, formatDateFr, formatEuro, planPriceEur, pluralize } from "@/lib/utils";
 import { offerBadgeLabel } from "@/lib/offer-badge";
 import { evoliaPaymentUrl } from "@/lib/evolia";
 import { EvoliaPendingPayment } from "@/components/entreprise/evolia-pending-payment";
 import { isEvoliaPaymentMethod } from "@/lib/payment-methods";
 import { AriaryHint } from "@/components/ui/ariary-hint";
-import { unitPriceAr } from "@/lib/company-payment-amount";
+import { groupOrderSummary, unitPriceAr } from "@/lib/company-payment-amount";
 
 const SUBSCRIPTION_STATUS_LABEL: Record<string, string> = {
   DRAFT: "Aucune offre choisie",
@@ -135,6 +135,13 @@ export default async function CompanyProfilePage(props: {
       })
     : [];
   const liveEurToArRate = await getEurToArRate();
+  const groupOrder = company.subscription
+    ? groupOrderSummary(
+        company.subscription.plan,
+        company.subscription.declaredParticipants,
+        liveEurToArRate
+      )
+    : null;
   // Audit (25 septembre 2026) — un seul supplément en attente à la fois
   // (voir `purchaseUpsellSeats`) : affiché à la place du formulaire.
   const pendingUpsellPayment =
@@ -451,6 +458,19 @@ export default async function CompanyProfilePage(props: {
                     ) : (
                       <p className="text-sm text-text-muted">
                         Aucune offre choisie pour l&apos;instant.
+                      </p>
+                    )}
+                    {groupOrder && (
+                      <p className="text-sm text-text-mid">
+                        {groupOrder.isMinimum ? "Minimum de l'offre : " : "Effectif déclaré : "}
+                        {pluralize(groupOrder.participants, "participant")}, soit{" "}
+                        <strong className="font-semibold text-navy">
+                          {formatEuro(
+                            planPriceEur(company.subscription!.plan, liveEurToArRate) *
+                              groupOrder.participants
+                          )}
+                        </strong>
+                        <AriaryHint amountAr={groupOrder.totalAr} />
                       </p>
                     )}
                     <div className="mt-3">
