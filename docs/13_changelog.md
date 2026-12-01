@@ -6,6 +6,13 @@
 
 ---
 
+## 2026-12-01 — Admin : dupliquer une offre
+
+### Ajouté
+
+- **Bouton « Dupliquer »** dans Admin › Offres (liste et page d'édition). Il ouvre le formulaire de création prérempli avec toutes les valeurs de l'offre : mode de facturation, prix, seuil ou nombre de places, événement, date limite, description, conditions. Nom suivi de « (copie) », slug libre (`-copie`, `-copie-2`…), placée juste après l'offre d'origine.
+- La copie est **désactivée** par défaut : elle n'apparaît à l'inscription qu'une fois activée par l'admin.
+
 ## 2026-12-01 — Offres de groupe : total affiché dès le minimum de l'offre
 
 La fiche admin d'une entreprise sur « Accès + 30 participants » n'affichait que le prix unitaire (« 2 719 321 Ar par participant »), comme si l'entreprise ne devait qu'une place. Le calcul du paiement, lui, était déjà juste : la page Paiement préremplit le minimum de l'offre et refuse moins.

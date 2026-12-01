@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import QRCode from "qrcode";
 
@@ -8,6 +9,7 @@ import { getPlanShareUrl } from "@/lib/plan-share";
 import { PlanForm } from "@/components/admin/plans/plan-form";
 import { availableUntilToDay } from "@/lib/plan-availability";
 import { PlanShareButton } from "@/components/admin/plans/plan-share-button";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Admin — Éditer une offre" };
 
@@ -41,9 +43,14 @@ export default async function EditPlanPage(props: { params: Promise<{ id: string
     <div>
       <div className="mb-4 flex items-center justify-between">
         <h1 className="text-xl font-bold text-navy">Éditer {plan.name}</h1>
-        {shareUrl && qrCodeDataUrl && (
-          <PlanShareButton url={shareUrl} qrCodeDataUrl={qrCodeDataUrl} />
-        )}
+        <div className="flex items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/admin/plans/nouveau?depuis=${plan.id}`}>Dupliquer</Link>
+          </Button>
+          {shareUrl && qrCodeDataUrl && (
+            <PlanShareButton url={shareUrl} qrCodeDataUrl={qrCodeDataUrl} />
+          )}
+        </div>
       </div>
       <PlanForm
         mode="edit"
