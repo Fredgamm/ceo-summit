@@ -4,6 +4,10 @@ import type { ReactElement } from "react";
 
 import { CEO_SUMMIT_CONTACT } from "@/lib/ceo-summit-contact";
 
+// nodemailer 10 embarque ses propres types et n'exporte plus l'espace de noms
+// `nodemailer.Transporter` de @types/nodemailer.
+type Transporter = ReturnType<typeof nodemailer.createTransport>;
+
 /**
  * 22 septembre 2026 — remplace l'envoi via l'API Resend par un envoi SMTP
  * direct sur la boîte mail existante de ceo-summit.mg, plutôt que d'ouvrir un
@@ -53,9 +57,9 @@ export function isSmtpConfigured(): boolean {
   return Boolean(host && user && password) && host !== "smtp.exemple.mg";
 }
 
-let devTransport: nodemailer.Transporter | null = null;
+let devTransport: Transporter | null = null;
 
-function getDevTransport(): nodemailer.Transporter {
+function getDevTransport(): Transporter {
   if (!devTransport) {
     devTransport = nodemailer.createTransport({
       host: process.env.MAILDEV_HOST || "localhost",
@@ -67,9 +71,9 @@ function getDevTransport(): nodemailer.Transporter {
   return devTransport;
 }
 
-let smtpTransport: nodemailer.Transporter | null = null;
+let smtpTransport: Transporter | null = null;
 
-function getSmtpTransport(): nodemailer.Transporter {
+function getSmtpTransport(): Transporter {
   if (!smtpTransport) {
     const port = Number(process.env.SMTP_PORT || 587);
     smtpTransport = nodemailer.createTransport({

@@ -75,7 +75,7 @@ export const profileSchema = z.object({
    * profil, y compris les membres inscrits avant cette règle.
    */
   phone: z
-    .string({ required_error: "Le téléphone est requis" })
+    .string({ error: "Le téléphone est requis" })
     .trim()
     .min(1, "Le téléphone est requis")
     .max(30)
