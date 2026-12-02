@@ -23,7 +23,7 @@ export const companyAccountSchema = z
      * international « +261 34 12 345 67 » (indicatif choisi dans la liste).
      */
     phone: z
-      .string({ required_error: "Le téléphone est requis" })
+      .string({ error: "Le téléphone est requis" })
       .trim()
       .min(1, "Le téléphone est requis")
       .max(30, "Numéro de téléphone trop long")

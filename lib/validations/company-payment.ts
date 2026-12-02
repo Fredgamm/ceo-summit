@@ -15,9 +15,7 @@ export const COMPANY_PAYMENT_PROOF_ALLOWED_MIME_TYPES = [
  */
 const companyPaymentMethodSchema = z.enum(
   ["VIREMENT", "CHEQUE", "CARTE_BANCAIRE", "MOBILE_MONEY"],
-  {
-    errorMap: () => ({ message: "Mode de paiement invalide." }),
-  }
+  { error: "Mode de paiement invalide." }
 );
 
 /**
