@@ -19,9 +19,11 @@ import { getEurToArRate } from "@/lib/currency-conversion";
 import {
   CANCELLED_BY_COMPANY_REASON,
   EVOLIA_PUSH_FAILED_REASON,
+  HIDDEN_PAYMENT_METHOD_MESSAGE,
   REVIVABLE_EVOLIA_REASONS,
   isEvoliaPaymentMethod,
 } from "@/lib/payment-methods";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 import { evoliaPaymentUrl, pushRegistrationToEvolia } from "@/lib/evolia";
 import { cancelPendingEvoliaPaymentCore } from "@/lib/payment-confirmations";
 import {
@@ -200,6 +202,10 @@ export async function submitPaymentProof(
   // possibles à tout moment.
   if (viaEvolia && !(await isEvoliaLive())) {
     return { success: false, error: EVOLIA_NOT_LIVE_MESSAGE };
+  }
+  // 4 déc. 2026 — mode masqué par l'admin (page restée ouverte avant le changement).
+  if ((await getHiddenPaymentMethods()).includes(f.method)) {
+    return { success: false, error: HIDDEN_PAYMENT_METHOD_MESSAGE };
   }
   if (!viaEvolia && !isKeyUnderPrefix(f.proofFileKey, `company-payments/${viewer.id}/`)) {
     return { success: false, error: "Preuve de paiement invalide." };
@@ -424,6 +430,9 @@ export async function purchaseUpsellSeats(
   const upsellPlan = await prisma.plan.findUnique({ where: { id: f.upsellPlanId } });
   if (isEvoliaPaymentMethod(f.method) && !(await isEvoliaLive())) {
     return { success: false, error: EVOLIA_NOT_LIVE_MESSAGE };
+  }
+  if ((await getHiddenPaymentMethods()).includes(f.method)) {
+    return { success: false, error: HIDDEN_PAYMENT_METHOD_MESSAGE };
   }
   if (upsellPlan && !isPlanAvailable(upsellPlan)) {
     return { success: false, error: planUnavailableMessage(upsellPlan) };

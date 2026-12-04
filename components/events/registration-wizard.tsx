@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { arToEur, formatDateFr, formatEuro } from "@/lib/utils";
 import { AriaryHint } from "@/components/ui/ariary-hint";
+import type { EventPaymentChoice } from "@/lib/payment-methods";
 
 const STEP_COUNT = 3;
 
@@ -22,9 +23,24 @@ interface RegistrationWizardProps {
   /** Cours du jour : le prix (stocké en Ariary) s'affiche en euros. */
   eurToArRate: number;
   viewer: { name: string; title: string; email: string; companyName: string | null };
+  /** 4 déc. 2026 — modes non masqués par l'admin (voir eventPaymentChoices). */
+  paymentChoices: EventPaymentChoice[];
 }
 
-type PaymentMethod = "VIREMENT" | "MOBILE_MONEY";
+type PaymentMethod = EventPaymentChoice;
+
+const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; desc: string }[] = [
+  {
+    value: "MOBILE_MONEY",
+    label: "Mobile Money",
+    desc: "MVola, Orange Money — paiement mobile instantané",
+  },
+  {
+    value: "VIREMENT",
+    label: "Virement bancaire",
+    desc: "RIB fourni après inscription · validation manuelle",
+  },
+];
 
 /**
  * E3-T03 — stepper 3 étapes (récapitulatif, paiement, confirmation). Un
@@ -40,10 +56,12 @@ export function RegistrationWizard({
   price,
   eurToArRate,
   viewer,
+  paymentChoices,
 }: RegistrationWizardProps) {
   const router = useRouter();
   const [step, setStep] = React.useState(1);
-  const [method, setMethod] = React.useState<PaymentMethod>("MOBILE_MONEY");
+  const paymentOptions = PAYMENT_OPTIONS.filter((o) => paymentChoices.includes(o.value));
+  const [method, setMethod] = React.useState<PaymentMethod>(paymentOptions[0]?.value ?? "VIREMENT");
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
   const [confirmed, setConfirmed] = React.useState(false);
@@ -126,18 +144,7 @@ export function RegistrationWizard({
             </p>
           ) : (
             <div className="mb-6 flex flex-col gap-3">
-              {[
-                {
-                  value: "MOBILE_MONEY" as const,
-                  label: "Mobile Money",
-                  desc: "MVola, Orange Money — paiement mobile instantané",
-                },
-                {
-                  value: "VIREMENT" as const,
-                  label: "Virement bancaire",
-                  desc: "RIB fourni après inscription · validation manuelle",
-                },
-              ].map((opt) => (
+              {paymentOptions.map((opt) => (
                 <label
                   key={opt.value}
                   className={`flex cursor-pointer items-start gap-3 rounded-md border-2 p-4 ${

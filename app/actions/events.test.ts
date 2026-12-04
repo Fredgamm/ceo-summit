@@ -30,6 +30,7 @@ vi.mock("qrcode", () => ({
   default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,xxx") },
 }));
 vi.mock("@/lib/plans-query", () => ({ getActivePlans: vi.fn().mockResolvedValue([]) }));
+vi.mock("@/lib/payment-visibility", () => ({ getHiddenPaymentMethods: vi.fn(async () => []) }));
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -39,6 +40,7 @@ import {
 } from "@/lib/event-registration-lock";
 import { sendTransactionalEmail } from "@/lib/resend";
 import { getActivePlans } from "@/lib/plans-query";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 import { registerForEvent, cancelEventRegistration } from "./events";
 
 const AUTHED_SESSION = { user: { id: "user_1" } } as never;
@@ -122,6 +124,18 @@ describe("registerForEvent", () => {
       data: expect.objectContaining({ status: "PENDING_PAYMENT", paymentMethod: "MOBILE_MONEY" }),
     });
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses mobile money once the admin has hidden it", async () => {
+    vi.mocked(prisma.event.findUnique).mockResolvedValue(makeEvent());
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(makeViewer());
+    vi.mocked(getHiddenPaymentMethods).mockResolvedValueOnce(["MOBILE_MONEY"]);
+
+    const result = await registerForEvent("event_1", "MOBILE_MONEY");
+
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error).toMatch(/pas proposé pour le moment/);
+    expect(prisma.eventRegistration.create).not.toHaveBeenCalled();
   });
 
   it("alerts the admin when the payment method is virement", async () => {

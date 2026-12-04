@@ -7,6 +7,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { canManageCompany } from "@/lib/staff-organization";
 import { isEvoliaLive } from "@/lib/evolia-config";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 import { countUnreadMessages } from "@/lib/conversations";
 import { getOnboardingStatus } from "@/lib/onboarding-status";
 import { getViewerTierFromCompany, VIEWER_TIER_INCLUDE } from "@/lib/plan-access";
@@ -544,6 +545,7 @@ export default async function CompanyProfilePage(props: {
                               upsellPlans={upsellPlans}
                               liveEurToArRate={liveEurToArRate}
                               evoliaAvailable={await isEvoliaLive()}
+                              hiddenMethods={await getHiddenPaymentMethods()}
                             />
                           </div>
                         </details>
