@@ -13,7 +13,9 @@ import { DirectorySettings } from "@/components/admin/settings/directory-setting
 import { StaffOrganizationCard } from "@/components/admin/settings/staff-organization-card";
 import { getShowStaffInDirectory } from "@/lib/staff-visibility";
 import { getBrevoConfig, isBrevoReady } from "@/lib/brevo";
-import { getEvoliaConfig, getEvoliaSettingsStatus } from "@/lib/evolia-config";
+import { getEvoliaConfig, getEvoliaSettingsStatus, isEvoliaLive } from "@/lib/evolia-config";
+import { PaymentMethodsSettings } from "@/components/admin/settings/payment-methods-settings";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 import {
   EVOLIA_RELEASE_DONE_ACTION,
   EVOLIA_RELEASE_FAILED_ACTION,
@@ -106,9 +108,11 @@ export default async function AdminParametresPage(props: {
   let tabContent: React.ReactNode = null;
 
   if (activeTab === "tarifs") {
-    const [showStaff, staffCount] = await Promise.all([
+    const [showStaff, staffCount, hiddenPaymentMethods, evoliaLive] = await Promise.all([
       getShowStaffInDirectory(),
       prisma.user.count({ where: { isPlatformAdmin: true } }),
+      getHiddenPaymentMethods(),
+      isEvoliaLive(),
     ]);
     tabContent = (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -123,6 +127,7 @@ export default async function AdminParametresPage(props: {
           </Button>
         </div>
         <DirectorySettings showStaff={showStaff} staffCount={staffCount} />
+        <PaymentMethodsSettings hidden={hiddenPaymentMethods} evoliaLive={evoliaLive} />
       </div>
     );
   } else if (activeTab === "referentiels") {

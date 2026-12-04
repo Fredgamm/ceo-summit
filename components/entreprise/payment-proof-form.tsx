@@ -6,7 +6,7 @@ import type { PaymentMethod, Plan, PlanPricingMode } from "@prisma/client";
 
 import { selectPlan, submitPaymentProof } from "@/app/actions/company-subscription";
 import { computeDueAmount, meetsMinParticipants } from "@/lib/company-payment-amount";
-import { isEvoliaPaymentMethod } from "@/lib/payment-methods";
+import { isEvoliaPaymentMethod, isPaymentMethodOffered } from "@/lib/payment-methods";
 import {
   PAYMENT_PROOF_ACCEPT,
   PAYMENT_PROOF_HINT,
@@ -56,6 +56,7 @@ export function PaymentProofForm({
   groupPlans,
   initialDeclaredParticipants,
   evoliaAvailable = true,
+  hiddenMethods = [],
   liveEurToArRate,
 }: {
   companyId: string;
@@ -88,12 +89,21 @@ export function PaymentProofForm({
    * virement et chèque seulement (rien ne part vers Evolia avant l'activation).
    */
   evoliaAvailable?: boolean;
+  /** 4 déc. 2026 — modes masqués par l'admin (Paramètres › Tarifs & Règles). */
+  hiddenMethods?: PaymentMethod[];
   /** Cours du jour, pour afficher en euros une offre sans prix en €. */
   liveEurToArRate: number;
 }) {
   const router = useRouter();
   const isGroupOffer = pricingMode === "PER_PARTICIPANT";
-  const [method, setMethod] = React.useState<PaymentMethod>("VIREMENT");
+  const methodTiles = METHOD_TILES.filter((tile) =>
+    isPaymentMethodOffered(tile.value, { evoliaLive: evoliaAvailable, hidden: hiddenMethods })
+  );
+  const [method, setMethod] = React.useState<PaymentMethod>(() =>
+    methodTiles.some((t) => t.value === "VIREMENT")
+      ? "VIREMENT"
+      : (methodTiles[0]?.value ?? "VIREMENT")
+  );
   const [comment, setComment] = React.useState("");
   const [declaredParticipants, setDeclaredParticipants] = React.useState(
     String(initialDeclaredParticipants ?? minParticipants ?? 1)
@@ -356,38 +366,36 @@ export function PaymentProofForm({
           aria-label="Mode de paiement"
           className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
-          {METHOD_TILES.filter((tile) => evoliaAvailable || !isEvoliaPaymentMethod(tile.value)).map(
-            (tile) => {
-              const selected = method === tile.value;
-              return (
-                <button
-                  key={tile.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setMethod(tile.value)}
+          {methodTiles.map((tile) => {
+            const selected = method === tile.value;
+            return (
+              <button
+                key={tile.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setMethod(tile.value)}
+                className={cn(
+                  "flex items-start gap-3 rounded-lg border p-4 text-left transition",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2",
+                  selected
+                    ? "border-navy bg-navy-light/40 ring-1 ring-navy"
+                    : "border-border hover:border-navy-mid"
+                )}
+              >
+                <tile.icon
                   className={cn(
-                    "flex items-start gap-3 rounded-lg border p-4 text-left transition",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2",
-                    selected
-                      ? "border-navy bg-navy-light/40 ring-1 ring-navy"
-                      : "border-border hover:border-navy-mid"
+                    "mt-0.5 h-5 w-5 shrink-0",
+                    selected ? "text-navy" : "text-text-muted"
                   )}
-                >
-                  <tile.icon
-                    className={cn(
-                      "mt-0.5 h-5 w-5 shrink-0",
-                      selected ? "text-navy" : "text-text-muted"
-                    )}
-                  />
-                  <span>
-                    <span className="block font-semibold text-navy">{tile.label}</span>
-                    <span className="mt-0.5 block text-xs text-text-muted">{tile.hint}</span>
-                  </span>
-                </button>
-              );
-            }
-          )}
+                />
+                <span>
+                  <span className="block font-semibold text-navy">{tile.label}</span>
+                  <span className="mt-0.5 block text-xs text-text-muted">{tile.hint}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
         <BankDetails method={method} className="mt-3" />
       </section>

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import type { PaymentMethod } from "@prisma/client";
 import { CreditCard, Landmark } from "lucide-react";
 
 import { auth } from "@/auth";
@@ -16,21 +17,33 @@ import { evoliaPaymentUrl } from "@/lib/evolia";
 import { EvoliaPendingPayment } from "@/components/entreprise/evolia-pending-payment";
 import { planPriceEur, pluralize } from "@/lib/utils";
 import { isEvoliaLive } from "@/lib/evolia-config";
+import { isPaymentMethodOffered } from "@/lib/payment-methods";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 import { planUnavailableMessage, subscriptionCanPayPlan } from "@/lib/plan-availability";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
-const PAYMENT_MODES = [
+// 4 déc. 2026 — chaque ligne ne cite que les modes affichés (l'admin peut en
+// masquer, voir lib/payment-methods.ts) ; une ligne sans mode disparaît.
+const PAYMENT_MODES: {
+  icon: typeof CreditCard;
+  methods: { value: PaymentMethod; label: string }[];
+  detail: string;
+}[] = [
   {
     icon: CreditCard,
-    label: "Carte bancaire ou Mobile Money",
+    methods: [
+      { value: "CARTE_BANCAIRE", label: "Carte bancaire" },
+      { value: "MOBILE_MONEY", label: "Mobile Money" },
+    ],
     detail: "Paiement immédiat via Evolia, notre partenaire de paiement.",
-    viaEvolia: true,
   },
   {
     icon: Landmark,
-    label: "Virement ou chèque",
+    methods: [
+      { value: "VIREMENT", label: "Virement" },
+      { value: "CHEQUE", label: "chèque" },
+    ],
     detail: "Joignez la preuve de paiement : notre équipe la valide.",
-    viaEvolia: false,
   },
 ];
 
@@ -257,12 +270,22 @@ export default async function CompanyPaymentPage(props: {
 
   // 23 oct. 2026 — carte et Mobile Money seulement une fois Evolia activé
   // (clé de production validée) ; virement et chèque toujours possibles.
-  const evoliaLive = await isEvoliaLive();
-  const paymentModes = PAYMENT_MODES.filter((m) => evoliaLive || !m.viaEvolia);
+  const [evoliaLive, hiddenMethods] = await Promise.all([
+    isEvoliaLive(),
+    getHiddenPaymentMethods(),
+  ]);
+  const paymentModes = PAYMENT_MODES.map(({ icon, methods, detail }) => {
+    const offered = methods.filter((m) =>
+      isPaymentMethodOffered(m.value, { evoliaLive, hidden: hiddenMethods })
+    );
+    const label = offered.map((m) => m.label).join(" ou ");
+    return { icon, detail, label: label.charAt(0).toUpperCase() + label.slice(1) };
+  }).filter((m) => m.label !== "");
   const paymentForm = !planExpired && (
     <PaymentProofForm
       initialDeclaredParticipants={subscription.declaredParticipants}
       evoliaAvailable={evoliaLive}
+      hiddenMethods={hiddenMethods}
       companyId={company.id}
       companySubscriptionId={subscription.id}
       planId={subscription.planId}
