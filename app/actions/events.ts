@@ -14,6 +14,12 @@ import { requireViewer } from "@/lib/require-viewer";
 import { getActivePlans } from "@/lib/plans-query";
 import { formatDateFr, meetsMinTier } from "@/lib/utils";
 import { getEurToArRate } from "@/lib/currency-conversion";
+import {
+  HIDDEN_PAYMENT_METHOD_MESSAGE,
+  eventPaymentChoices,
+  type EventPaymentChoice,
+} from "@/lib/payment-methods";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 
 type ActionResult<T = undefined> = { success: true; data: T } | { success: false; error: string };
 
@@ -87,6 +93,14 @@ export async function registerForEvent(
   const method = isFree ? ("INCLUS" as const) : parsed.data.paymentMethod;
   if (!isFree && !method) {
     return { success: false, error: "Choisissez un mode de paiement." };
+  }
+  // 4 déc. 2026 — mode masqué par l'admin (page restée ouverte avant le changement).
+  if (
+    !isFree &&
+    method &&
+    !eventPaymentChoices(await getHiddenPaymentMethods()).includes(method as EventPaymentChoice)
+  ) {
+    return { success: false, error: HIDDEN_PAYMENT_METHOD_MESSAGE };
   }
 
   // Rapport QA du 7 oct. 2026 (§4.2) — taux du jour, pour l'export en euros.

@@ -17,7 +17,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PAYMENT_METHOD_OPTIONS, isEvoliaPaymentMethod } from "@/lib/payment-methods";
+import {
+  PAYMENT_METHOD_OPTIONS,
+  isEvoliaPaymentMethod,
+  isPaymentMethodOffered,
+} from "@/lib/payment-methods";
 import {
   PAYMENT_PROOF_ACCEPT,
   PAYMENT_PROOF_HINT,
@@ -40,11 +44,14 @@ export function UpsellPurchaseForm({
   upsellPlans,
   liveEurToArRate,
   evoliaAvailable = true,
+  hiddenMethods = [],
 }: {
   companySubscriptionId: string;
   upsellPlans: Plan[];
   /** 23 oct. 2026 — Evolia pas encore activé : virement et chèque seulement. */
   evoliaAvailable?: boolean;
+  /** 4 déc. 2026 — modes masqués par l'admin (Paramètres › Tarifs & Règles). */
+  hiddenMethods?: PaymentMethod[];
   /**
    * Rapport QA du 30 sept. 2026 (§10) — cours du jour EUR→Ar, fourni par la
    * page serveur. N'affecte jamais le montant réellement facturé.
@@ -54,7 +61,14 @@ export function UpsellPurchaseForm({
   const router = useRouter();
   const [planId, setPlanId] = React.useState(upsellPlans[0]?.id ?? "");
   const [quantity, setQuantity] = React.useState("1");
-  const [method, setMethod] = React.useState<PaymentMethod>("VIREMENT");
+  const methodOptions = PAYMENT_METHOD_OPTIONS.filter((opt) =>
+    isPaymentMethodOffered(opt.value, { evoliaLive: evoliaAvailable, hidden: hiddenMethods })
+  );
+  const [method, setMethod] = React.useState<PaymentMethod>(() =>
+    methodOptions.some((o) => o.value === "VIREMENT")
+      ? "VIREMENT"
+      : (methodOptions[0]?.value ?? "VIREMENT")
+  );
   const [comment, setComment] = React.useState("");
   const [proof, setProof] = React.useState<{ key: string; name: string } | null>(null);
   const [uploading, setUploading] = React.useState(false);
@@ -272,9 +286,7 @@ export function UpsellPurchaseForm({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {PAYMENT_METHOD_OPTIONS.filter(
-              (opt) => evoliaAvailable || !isEvoliaPaymentMethod(opt.value)
-            ).map((opt) => (
+            {methodOptions.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
                 {opt.label}
               </SelectItem>

@@ -30,6 +30,7 @@ vi.mock("@/lib/prisma", () => ({
 vi.mock("@/lib/resend", () => ({ sendTransactionalEmail: vi.fn().mockResolvedValue({}) }));
 // Evolia activé par défaut : carte et Mobile Money disponibles.
 vi.mock("@/lib/evolia-config", () => ({ isEvoliaLive: vi.fn(async () => true) }));
+vi.mock("@/lib/payment-visibility", () => ({ getHiddenPaymentMethods: vi.fn(async () => []) }));
 vi.mock("@/lib/evolia", () => ({
   pushRegistrationToEvolia: vi.fn().mockResolvedValue(true),
   evoliaPaymentUrl: (ref: string) => `https://evolia.test/pay/${ref}`,
@@ -40,6 +41,7 @@ import { sendTransactionalEmail } from "@/lib/resend";
 import { prisma } from "@/lib/prisma";
 import { pushRegistrationToEvolia } from "@/lib/evolia";
 import { isEvoliaLive } from "@/lib/evolia-config";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 import {
   selectPlan,
   submitPaymentProof,
@@ -232,6 +234,17 @@ describe("submitPaymentProof", () => {
 
     expect(result.success).toBe(false);
     if (!result.success) expect(result.error).toMatch(/réglez par virement ou par chèque/);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(pushRegistrationToEvolia).not.toHaveBeenCalled();
+  });
+
+  it("refuses a payment method the admin has hidden (nothing reaches Evolia)", async () => {
+    vi.mocked(getHiddenPaymentMethods).mockResolvedValueOnce(["MOBILE_MONEY"]);
+
+    const result = await submitPaymentProof("sub_1", { ...VALID_INPUT, method: "MOBILE_MONEY" });
+
+    expect(result.success).toBe(false);
+    if (!result.success) expect(result.error).toMatch(/pas proposé pour le moment/);
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(pushRegistrationToEvolia).not.toHaveBeenCalled();
   });

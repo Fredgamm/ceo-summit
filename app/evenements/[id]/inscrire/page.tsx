@@ -9,6 +9,8 @@ import { getViewerTierFromCompany, VIEWER_TIER_INCLUDE } from "@/lib/plan-access
 import { getActivePlans } from "@/lib/plans-query";
 import { getEurToArRate } from "@/lib/currency-conversion";
 import { RegistrationWizard } from "@/components/events/registration-wizard";
+import { eventPaymentChoices } from "@/lib/payment-methods";
+import { getHiddenPaymentMethods } from "@/lib/payment-visibility";
 
 export const metadata: Metadata = { title: "Inscription à l'événement" };
 
@@ -71,6 +73,7 @@ export default async function EventRegistrationPage(props: { params: Promise<{ i
         isOnline={event.isOnline}
         price={event.price}
         eurToArRate={await getEurToArRate()}
+        paymentChoices={eventPaymentChoices(await getHiddenPaymentMethods())}
         viewer={{
           name: viewer.name,
           title: viewer.title ?? "",

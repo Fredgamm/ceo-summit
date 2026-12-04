@@ -24,6 +24,53 @@ export function isEvoliaPaymentMethod(method: PaymentMethod): boolean {
 }
 
 /**
+ * 4 déc. 2026 — l'admin peut masquer un mode de paiement (Admin › Paramètres,
+ * onglet Tarifs & Règles), par exemple le Mobile Money tant qu'Orange Money
+ * n'est pas prêt chez Evolia. Valeur du réglage : les modes masqués, séparés
+ * par des virgules. Lecture côté serveur : lib/payment-visibility.ts.
+ */
+export const HIDDEN_PAYMENT_METHODS_SETTING_KEY = "payments.hidden_methods";
+
+/** Modes « hors Evolia » : il en faut toujours au moins un d'affiché. */
+export const MANUAL_PAYMENT_METHODS: PaymentMethod[] = ["VIREMENT", "CHEQUE"];
+
+export function parseHiddenPaymentMethods(value: string | null | undefined): PaymentMethod[] {
+  if (!value) return [];
+  const known = PAYMENT_METHOD_OPTIONS.map((o) => o.value);
+  return value
+    .split(",")
+    .map((v) => v.trim())
+    .filter((v): v is PaymentMethod => known.includes(v as PaymentMethod));
+}
+
+/**
+ * Le mode est-il proposé à l'entreprise ? Il faut qu'il ne soit pas masqué
+ * par l'admin et, pour la carte et le Mobile Money, qu'Evolia soit activé.
+ */
+export function isPaymentMethodOffered(
+  method: PaymentMethod,
+  { evoliaLive, hidden }: { evoliaLive: boolean; hidden: PaymentMethod[] }
+): boolean {
+  if (hidden.includes(method)) return false;
+  return evoliaLive || !isEvoliaPaymentMethod(method);
+}
+
+export type EventPaymentChoice = "VIREMENT" | "MOBILE_MONEY";
+
+/**
+ * Modes proposés à l'inscription à un événement payant (virement ou Mobile
+ * Money, sans Evolia). Si l'admin a masqué les deux, le virement reste
+ * proposé : l'inscription ne doit jamais se retrouver sans mode.
+ */
+export function eventPaymentChoices(hidden: PaymentMethod[]): EventPaymentChoice[] {
+  const choices = (["MOBILE_MONEY", "VIREMENT"] as const).filter((m) => !hidden.includes(m));
+  return choices.length > 0 ? [...choices] : ["VIREMENT"];
+}
+
+export const HIDDEN_PAYMENT_METHOD_MESSAGE =
+  "Ce mode de paiement n'est pas proposé pour le moment. Choisissez-en un autre.";
+
+/**
  * Motif réservé d'un paiement annulé par l'entreprise (et non refusé par
  * l'admin) : une confirmation tardive d'Evolia reste acceptée pour lui
  * (voir `reviveCancelledEvoliaPayment`), le membre ayant bien payé.
